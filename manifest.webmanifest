@@ -1,0 +1,1 @@
+{ "name": "Dreamboard", "short_name": "Dreamboard", "start_url": "./", "display": "standalone", "background_color": "#fff8fa", "theme_color": "#f8dde7", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
