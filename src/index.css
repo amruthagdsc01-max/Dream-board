@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+body { margin: 0; background: #fff8fa; color: #5c2f3f; font-family: Quicksand, sans-serif; font-weight: 500; }
+:focus-visible { outline: 2px solid #c0527a; outline-offset: 2px; }
+
+@layer components {
+  .font-display { font-family: 'Playfair Display', serif; }
+  .font-script { font-family: 'Dancing Script', cursive; font-weight: 700; }
+  .font-hand { font-family: Caveat, cursive; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid #e9b5c9; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn:hover { background: #f8dde7; }
+  .btn.on { background: #a95a79; border-color: #a95a79; color: #fff; }
+  .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: #a95a79; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 6px 18px rgba(169, 90, 121, .3); }
+  .btn-primary:hover { background: #91466a; }
+  .icon { display: inline-flex; flex-shrink: 0; padding: 7px; border-radius: 999px; cursor: pointer; }
+  .icon:hover { background: #f8dde7; }
+  .icon.on { background: #a95a79; color: #fff; }
+  .btn:disabled, .btn-primary:disabled, .icon:disabled { opacity: .4; cursor: default; }
+  .field { width: 100%; border: 1px solid #e9b5c9; border-radius: 10px; padding: 6px 9px; background: #fff; font-size: 13px; }
+  .label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #a35574; margin: 14px 0 5px; }
+}
