@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { adapt } from '../lib/arrange'
+import { convert } from '../lib/arrange'
 import { loadProject, saveProject } from '../lib/storage'
 import { FORMATS } from '../model/presets'
 import type { FormatId, Item, Page, Project } from '../model/types'
@@ -88,7 +88,7 @@ export const useEditor = create<State>((set, get) => {
       if (!project || project.format === format) return
       const pages = { ...project.pages }
       // a new size starts as an adapted copy; the original stays untouched
-      pages[format] ??= adapt(pageOf(project), project.format, format)
+      pages[format] ??= convert(project, pageOf(project), format)
       set({ selected: null })
       dirty({ ...project, format, pages })
     },

@@ -4,7 +4,7 @@ import type { FrameStyle, Item } from '../model/types'
 import { pageOf, useEditor } from '../store/editor'
 
 export const FONTS = ['Playfair Display', 'Cormorant Garamond', 'Caveat', 'Dancing Script', 'Quicksand']
-const FRAMES: [FrameStyle, string][] = [['polaroid', 'Polaroid'], ['rounded', 'Rounded'], ['plain', 'Plain'], ['tape', 'Washi tape'], ['circle', 'Circle']]
+const FRAMES: [FrameStyle, string][] = [['polaroid', 'Polaroid'], ['rounded', 'Rounded'], ['plain', 'Plain'], ['tape', 'Washi tape'], ['circle', 'Circle'], ['flush', 'Edge to edge']]
 
 export function duplicate(id: string) {
   const { project, edit, select } = useEditor.getState()

@@ -4,7 +4,7 @@ import { arrange, titleBlock } from '../lib/arrange'
 import { uid } from '../lib/items'
 import { importPictures, saveProject } from '../lib/storage'
 import { DEFAULT_CATEGORIES, FORMATS, TEMPLATES, THEMES, themeById } from '../model/presets'
-import type { AssetMeta, FormatId, Palette } from '../model/types'
+import type { AssetMeta, FormatId, LayoutStyle, Palette } from '../model/types'
 
 const NAMES: Record<keyof Palette, string> = { bg: 'Background', paper: 'Note paper', card: 'Title card', accent: 'Highlight', ink: 'Words' }
 
@@ -18,6 +18,7 @@ export default function Create({ templateId }: { templateId?: string }) {
   const [themeId, setThemeId] = useState(template?.theme ?? 'pink')
   const [palette, setPalette] = useState<Palette>(themeById(themeId).palette)
   const [format, setFormat] = useState<FormatId>(() => (innerWidth < 800 ? 'phone' : 'laptop'))
+  const [style, setStyle] = useState<LayoutStyle>('scrapbook')
   const [files, setFiles] = useState<{ file: File; url: string; category: string }[]>([])
   const [progress, setProgress] = useState('')
 
@@ -43,8 +44,8 @@ export default function Create({ templateId }: { templateId?: string }) {
       ? assets.map((a) => ({ assetId: a.id, aspect: a.w / a.h }))
       : template ? Array.from({ length: template.slots }, (_, i) => ({ assetId: '', aspect: [0.75, 1, 0.8, 1.35][i % 4] })) : []
     const page = photos.length
-      ? arrange({ format, info, photos, notes: template?.notes ?? (photos.length >= 8 ? ['This is my year.', 'My future is exciting.'] : []), stickers: template?.stickers })
-      : { items: titleBlock(info, { x: f.w * 0.15, y: f.h * 0.32, w: f.w * 0.7, h: Math.min(f.h * 0.36, f.w * 0.4) }), background: palette.bg, pattern: theme.pattern }
+      ? arrange({ format, info, photos, notes: template?.notes ?? (photos.length >= 8 ? ['This is my year.', 'My future is exciting.'] : []), stickers: template?.stickers, style })
+      : { items: titleBlock(info, { x: f.w * 0.15, y: f.h * 0.32, w: f.w * 0.7, h: Math.min(f.h * 0.36, f.w * 0.4) }), background: palette.bg, pattern: theme.pattern, style }
     const now = Date.now()
     const id = uid()
     await saveProject({
@@ -95,6 +96,12 @@ export default function Create({ templateId }: { templateId?: string }) {
             <span className="label">Or make a custom theme</span>
             <div className="flex flex-wrap gap-3">
               {(Object.keys(NAMES) as (keyof Palette)[]).map((k) => <label key={k} className="text-center text-xs">{NAMES[k]}<br /><input type="color" aria-label={NAMES[k]} value={palette[k]} onChange={(e) => setPalette({ ...palette, [k]: e.target.value })} /></label>)}
+            </div>
+            <span className="label">Layout style</span>
+            <div className="flex flex-wrap gap-2">
+              {([['scrapbook', 'Scrapbook', 'tilted frames with space between'], ['collage', 'Collage', 'pictures and quotes edge to edge']] as const).map(([id, name, hint]) => (
+                <button key={id} aria-pressed={style === id} className={`btn ${style === id ? 'on' : ''}`} onClick={() => setStyle(id)}>{name} <span className="opacity-70">{hint}</span></button>
+              ))}
             </div>
             <span className="label">Canvas size</span>
             <div className="flex flex-wrap gap-2">{Object.values(FORMATS).map((f) => <button key={f.id} className={`btn ${format === f.id ? 'on' : ''}`} onClick={() => setFormat(f.id)}>{f.name} <span className="opacity-70">{f.hint}</span></button>)}</div>

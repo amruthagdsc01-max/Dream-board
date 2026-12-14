@@ -43,7 +43,7 @@ function Photo({ item, images }: { item: PhotoItem; images: ImageMap }) {
   const foot = frame === 'polaroid' ? (item.caption ? Math.max(pad * 4, h * 0.13) : pad * 3) : pad
   const iw = Math.max(1, w - pad * 2)
   const ih = Math.max(1, h - pad - (framed ? foot : 0))
-  const radius = frame === 'rounded' ? Math.min(w, h) * 0.08 : frame === 'circle' ? Math.min(w, h) / 2 : 2
+  const radius = frame === 'rounded' ? Math.min(w, h) * 0.08 : frame === 'circle' ? Math.min(w, h) / 2 : frame === 'flush' ? 0 : 2
   const edge = border ? { stroke: item.borderColor, strokeWidth: border } : {}
   return (
     <>
@@ -71,10 +71,10 @@ function Words({ item }: { item: TextItem }) {
   return (
     <>
       {item.paper
-        ? <Rect width={item.w} height={blank ? item.h : h} fill={item.paper} cornerRadius={6} {...shadow(item.shadow)} />
+        ? <Rect width={item.w} height={blank ? item.h : h} fill={item.paper} cornerRadius={item.box ? 0 : 6} {...shadow(item.shadow)} />
         : <Rect width={item.w} height={h} />}
       {item.tape && <Rect x={item.w * 0.38} y={-item.size * 0.25} width={item.w * 0.24} height={item.size * 0.5} fill="#f2a7bd" opacity={0.6} rotation={-3} />}
-      <Text text={item.text} x={pad} y={pad} width={Math.max(1, item.w - pad * 2)} align={item.align} fontFamily={item.font}
+      <Text text={item.text} x={pad} y={item.box ? 0 : pad} {...(item.box ? { height: h, verticalAlign: 'middle' } : {})} width={Math.max(1, item.w - pad * 2)} align={item.align} fontFamily={item.font}
         fontStyle={`${item.italic ? 'italic ' : ''}${item.bold ? '700' : '500'}`} fontSize={item.size} lineHeight={item.lineHeight} letterSpacing={item.spacing} fill={item.color} />
     </>
   )

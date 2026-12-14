@@ -25,7 +25,7 @@ export function textHeight(t: TextItem) {
     }
     lines += Math.max(1, Math.ceil(width(line) / Math.max(1, max)))
   }
-  return lines * t.size * t.lineHeight + pad * 2
+  return Math.max(t.box ?? 0, lines * t.size * t.lineHeight + pad * 2)
 }
 
 export function text(o: Partial<TextItem> & { x: number; y: number; w: number; text: string; size: number }): TextItem {

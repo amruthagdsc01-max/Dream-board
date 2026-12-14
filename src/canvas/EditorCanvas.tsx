@@ -140,7 +140,7 @@ export function EditorCanvas({ onFiles, onPlaceholder, onAsset }: Props) {
     setGuides({})
     const w = it.w * sx, h = heightOf(it) * sy
     const change: Partial<Item> = { x: n.x() - w / 2, y: n.y() - h / 2, w, h, rotation: n.rotation() }
-    if (it.type === 'text' && it.text.trim() && Math.abs(sy - 1) > 0.001) Object.assign(change, { size: it.size * sy, spacing: it.spacing * sy })
+    if (it.type === 'text' && it.text.trim() && Math.abs(sy - 1) > 0.001) Object.assign(change, { size: it.size * sy, spacing: it.spacing * sy, box: it.box && it.box * sy })
     patch(it.id, change)
   }
 

@@ -1,5 +1,6 @@
 import { FORMATS, themeById } from '../model/presets'
-import type { BoardInfo, FormatId, Item, Page } from '../model/types'
+import type { BoardInfo, FormatId, Item, LayoutStyle, Page, PhotoItem, Project } from '../model/types'
+import { collage, extras } from './collage'
 import { photo, sticker, text } from './items'
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -44,7 +45,7 @@ export function titleBlock(info: BoardInfo, r: Rect): Item[] {
   ]
   if (info.owner) out.push(line(info.owner.toUpperCase(), 232, 30, { font: 'Quicksand', bold: true, spacing: 8 * u }))
   if (info.subtitle) out.push(line(info.subtitle, 280, 27, { font: 'Caveat' }))
-  return out
+  return out.map((i) => ({ ...i, part: 'title' as const }))
 }
 
 export function isDark(hex: string) {
@@ -56,14 +57,17 @@ export interface ArrangeInput {
   format: FormatId
   info: BoardInfo
   /** photos in order; assetId '' makes an empty placeholder */
-  photos: { assetId: string; aspect: number }[]
+  photos: { assetId: string; aspect: number; from?: PhotoItem }[]
   notes: string[]
   stickers?: string[]
   seed?: number
+  style?: LayoutStyle
 }
 
 /** A freeform scrapbook: a few hero pictures, many medium and small ones, notes between, title in the middle. */
-export function arrange({ format, info, photos, notes, stickers, seed = 3 }: ArrangeInput): Page {
+export function arrange(input: ArrangeInput): Page {
+  if (input.style === 'collage' && input.photos.length) return collage(input)
+  const { format, info, photos, notes, stickers, seed = 3 } = input
   const { w: W, h: H } = FORMATS[format]
   const theme = themeById(info.themeId)
   const rnd = random(seed)
@@ -132,8 +136,8 @@ export function arrange({ format, info, photos, notes, stickers, seed = 3 }: Arr
     [W * 0.06, H * (format === 'phone' ? 0.07 : 0.08)], [W * 0.86, H * (format === 'phone' ? 0.09 : 0.84)],
   ]
   items.push(...titleBlock(info, title))
-  corners.forEach(([x, y], i) => { if (decor.length) items.push(sticker(decor[i % decor.length], x, y, size, (rnd() - 0.5) * 30)) })
-  return { items, background: info.palette.bg, pattern: theme.pattern }
+  corners.forEach(([x, y], i) => { if (decor.length) items.push({ ...sticker(decor[i % decor.length], x, y, size, (rnd() - 0.5) * 30), part: 'deco' }) })
+  return { items, background: info.palette.bg, pattern: theme.pattern, style: 'scrapbook' }
 }
 
 /** Carry a design to another canvas size: same elements, relative positions, nothing lost. */
@@ -151,4 +155,29 @@ export function adapt(page: Page, from: FormatId, to: FormatId): Page {
       return i.type === 'text' ? { ...i, id: i.id, x, y, w, h, size: i.size * k, spacing: i.spacing * k } : { ...i, x, y, w, h }
     }),
   }
+}
+
+/** The same board on another canvas size. A collage is re-tiled, so it still reaches every edge. */
+export function convert(project: Project, page: Page, to: FormatId): Page {
+  if (page.style !== 'collage') return adapt(page, project.format, to)
+  const assets = new Map(project.assets.map((a) => [a.id, a]))
+  const photos = page.items.flatMap((i) => {
+    if (i.type !== 'photo') return []
+    const a = assets.get(i.assetId)
+    return [{ assetId: i.assetId, aspect: a ? a.w / a.h : 0.75, from: i }]
+  })
+  if (!photos.length) return adapt(page, project.format, to)
+  const notes = page.items.flatMap((i) => (i.type === 'text' && i.box && !i.part ? [i.text] : []))
+  const next = collage({ format: to, info: project, photos, notes })
+
+  // the title keeps any edits: move it as one group onto the new card
+  const old = page.items.filter((i) => i.part === 'title')
+  const from = old[0], onto = next.items.find((i) => i.part === 'title')!
+  const title = old.map((i) => {
+    const k = onto.w / from.w
+    const moved = { ...i, x: onto.x + (i.x - from.x) * k, y: onto.y + (i.y - from.y) * k, w: i.w * k, h: i.h * k }
+    return moved.type === 'text' ? { ...moved, size: moved.size * k, spacing: moved.spacing * k, box: moved.box && moved.box * k } : moved
+  })
+  const kept = adapt({ ...page, items: extras(page) }, project.format, to).items
+  return { ...next, items: [...next.items.filter((i) => i.part !== 'title'), ...title, ...kept] }
 }

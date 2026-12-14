@@ -80,6 +80,11 @@ export default function Editor({ id }: { id: string }) {
     const fill = new Map(slots.slice(0, added.length).map((s, n) => [s.id, added[n].id]))
     const rest = added.slice(fill.size)
     const bare = !pageOf(p).items.some((i) => i.type === 'photo')
+    // a collage re-tiles so that new pictures join the grid
+    if (pageOf(p).style === 'collage' && rest.length) {
+      if (fill.size) edit((page) => ({ ...page, items: page.items.map((i) => (fill.has(i.id) ? ({ ...i, assetId: fill.get(i.id)! } as Item) : i)) }))
+      return arrangeBoard(3, 'collage', rest.map((a) => a.id))
+    }
     if (bare && rest.length >= 5) return arrangeBoard(3)
     const f = FORMATS[p.format]
     const size = Math.min(f.w, f.h) * (rest.length > 6 ? 0.2 : 0.3)

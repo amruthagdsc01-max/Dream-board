@@ -1,11 +1,12 @@
 import { ImagePlus, Plus, Shuffle, Trash2, Wand2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { arrange } from '../lib/arrange'
+import { extras } from '../lib/collage'
 import { assetUrl } from '../lib/images'
 import { sticker, text, uid } from '../lib/items'
 import { AFFIRMATIONS, FORMATS, TEMPLATES, THEMES, themeById } from '../model/presets'
 import { EMOJIS, STICKERS } from '../model/stickers'
-import type { AssetMeta, Item, Page, Project } from '../model/types'
+import type { AssetMeta, Item, Page, Project, LayoutStyle } from '../model/types'
 import { pageOf, useEditor } from '../store/editor'
 
 export type PanelId = 'uploads' | 'text' | 'affirm' | 'stickers' | 'categories' | 'backgrounds' | 'templates'
@@ -21,19 +22,43 @@ export function addItem(make: (cx: number, cy: number, unit: number) => Item) {
   select(item.id)
 }
 
-export function arrangeBoard(seed: number) {
+/** `add` limits the newly placed pictures; without it every picture in the library joins the board. */
+export function arrangeBoard(seed: number, style?: LayoutStyle, add?: string[]) {
   const { project, edit, select } = useEditor.getState()
   if (!project) return
   const page = pageOf(project)
+  const wanted = style ?? page.style ?? 'scrapbook'
   const assets = new Map(project.assets.map((a) => [a.id, a]))
   // keep every picture that is on the board and add the ones that are not yet
-  const onBoard = page.items.flatMap((i) => (i.type === 'photo' && i.assetId ? [i.assetId] : []))
-  const ids = [...onBoard, ...project.assets.map((a) => a.id).filter((id) => !onBoard.includes(id))]
-  const photos = ids.map((id) => ({ assetId: id, aspect: assets.has(id) ? assets.get(id)!.w / assets.get(id)!.h : 0.75 }))
-  const notes = page.items.flatMap((i) => (i.type === 'text' && i.tape ? [i.text] : []))
-  const next = arrange({ format: project.format, info: project, photos, notes: notes.length ? notes : AFFIRMATIONS.General.slice(0, 3), seed })
+  const items = page.items.flatMap((i) => (i.type === 'photo' && i.assetId ? [i] : []))
+  const onBoard = new Set(items.map((i) => i.assetId))
+  const rest = (add ?? project.assets.map((a) => a.id)).filter((id) => !onBoard.has(id))
+  const aspect = (id: string) => (assets.has(id) ? assets.get(id)!.w / assets.get(id)!.h : 0.75)
+  let photos = [
+    ...items.map((from) => ({ assetId: from.assetId, aspect: aspect(from.assetId), from })),
+    ...rest.map((id) => ({ assetId: id, aspect: aspect(id), from: undefined })),
+  ]
+  // a template without pictures keeps its empty spaces
+  if (!photos.length) photos = page.items.flatMap((i) => (i.type === 'photo' ? [{ assetId: '', aspect: i.w / i.h, from: undefined }] : []))
   select(null)
-  edit(() => next)
+  if (!photos.length) return edit((p) => ({ ...p, style: wanted }))
+  const notes = page.items.flatMap((i) => (i.type === 'text' && (i.tape || i.box) && !i.part ? [i.text] : []))
+  const next = arrange({ format: project.format, info: project, photos, notes: notes.length ? notes : AFFIRMATIONS.General.slice(0, 3), seed, style: wanted })
+  edit(() => ({ ...next, items: [...next.items, ...extras(page)] }))
+}
+
+function LayoutPicker({ project }: { project: Project }) {
+  const current = pageOf(project).style ?? 'scrapbook'
+  return (
+    <div className="mt-2">
+      <span className="label !mt-0">Layout style</span>
+      <div className="grid grid-cols-2 gap-1">
+        {(['scrapbook', 'collage'] as const).map((s) => (
+          <button key={s} aria-pressed={current === s} className={`btn justify-center capitalize ${current === s ? 'on' : ''}`} onClick={() => current !== s && arrangeBoard(3, s)}>{s}</button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 export interface UploadState { done: number; total: number; failed: string[] }
@@ -72,6 +97,7 @@ function Uploads({ project, upload, onPick, onFiles, onAsset, onRemoveAsset }: P
           {upload.failed.length > 0 && <p className="font-bold text-red-700">Could not add: {upload.failed.join(', ')}. Use JPG, PNG, WEBP or GIF.</p>}
         </div>
       )}
+      <LayoutPicker project={project} />
       <button className="btn mt-2 w-full justify-center" disabled={!project.assets.length} onClick={() => arrangeBoard(Date.now() % 100000)}><Wand2 size={15} />Arrange my pictures for me</button>
       <input className="field mt-2" placeholder="Search pictures" aria-label="Search pictures" value={query} onChange={(e) => setQuery(e.target.value)} />
       <select className="field mt-2" aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -252,12 +278,13 @@ function Templates({ project }: { project: Project }) {
       ? project.assets.map((a) => ({ assetId: a.id, aspect: a.w / a.h }))
       : Array.from({ length: t.slots }, (_, i) => ({ assetId: '', aspect: [0.75, 1, 0.8, 1.35][i % 4] }))
     select(null)
-    edit(() => arrange({ format: project.format, info, photos, notes: t.notes, stickers: t.stickers }))
+    edit((p) => arrange({ format: project.format, info, photos, notes: t.notes, stickers: t.stickers, style: p.style }))
     meta({ themeId: theme.id, palette: theme.palette, title: t.title, subtitle: t.subtitle })
   }
   return (
     <>
-      <p className="mb-2 text-xs">A template rearranges this canvas and keeps your pictures. Undo brings the old design back.</p>
+      <LayoutPicker project={project} />
+      <p className="my-2 text-xs">A template rearranges this canvas and keeps your pictures. Undo brings the old design back.</p>
       {TEMPLATES.map((t) => <button key={t.id} className="btn mb-1 w-full" onClick={() => use(t.id)}><span className="h-4 w-4 rounded-full" style={{ background: themeById(t.theme).palette.accent }} />{t.name}</button>)}
       <button className="btn mt-2 w-full justify-center" onClick={() => arrangeBoard(Date.now() % 100000)}><Shuffle size={14} />Shuffle layout</button>
     </>

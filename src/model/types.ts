@@ -1,5 +1,5 @@
 export type FormatId = 'phone' | 'laptop' | 'a4' | 'a3'
-export type FrameStyle = 'polaroid' | 'rounded' | 'plain' | 'tape' | 'circle'
+export type FrameStyle = 'polaroid' | 'rounded' | 'plain' | 'tape' | 'circle' | 'flush'
 
 interface Base {
   id: string
@@ -11,6 +11,8 @@ interface Base {
   opacity: number
   locked: boolean
   shadow: boolean
+  /** set on generated elements so a new arrangement can replace them */
+  part?: 'title' | 'deco'
 }
 export interface PhotoItem extends Base {
   type: 'photo'
@@ -39,6 +41,8 @@ export interface TextItem extends Base {
   /** paper colour behind the words, '' for none */
   paper: string
   tape: boolean
+  /** fixed tile height with the words centred, used by collages */
+  box?: number
 }
 export interface StickerItem extends Base {
   type: 'sticker'
@@ -51,7 +55,9 @@ export interface Page {
   items: Item[]
   background: string
   pattern: 'plain' | 'dots' | 'grid' | 'lines'
+  style?: LayoutStyle
 }
+export type LayoutStyle = 'scrapbook' | 'collage'
 
 export interface Palette { bg: string; paper: string; card: string; accent: string; ink: string }
 export interface AssetMeta { id: string; name: string; w: number; h: number; category: string }

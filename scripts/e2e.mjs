@@ -232,6 +232,44 @@ await page.locator('[data-testid=canvas]').waitFor()
 check(true, 'continue editing')
 
 /* every template */
+// collage style
+const layout = () => page.evaluate(async () => {
+  const req = indexedDB.open('dreamboard-projects')
+  const db = await new Promise((r) => (req.onsuccess = () => r(req.result)))
+  const all = await new Promise((r) => { const q = db.transaction(db.objectStoreNames[0]).objectStore(db.objectStoreNames[0]).getAll(); q.onsuccess = () => r(q.result) })
+  const p = all.sort((a, b) => b.updatedAt - a.updatedAt)[0]
+  const page = p.pages[p.format]
+  const tiles = page.items.filter((i) => (i.type === 'photo' && i.frame === 'flush') || (i.type === 'text' && i.box))
+  const size = { phone: [1080, 1920], laptop: [1920, 1080], a4: [1240, 1754], a3: [1754, 1240] }[p.format]
+  return { style: page.style, format: p.format, photos: page.items.filter((i) => i.type === 'photo').length, covered: tiles.reduce((s, i) => s + i.w * i.h, 0) / (size[0] * size[1]), outside: tiles.filter((i) => i.x < -1 || i.y < -1 || i.x + i.w > size[0] + 1 || i.y + i.h > size[1] + 1).length }
+})
+await page.goto(URL_ + '/#/new')
+await page.getByLabel('Board title').fill('Collage Year')
+await page.getByRole('button', { name: 'Next' }).click()
+await page.getByRole('button', { name: /^Collage/ }).click()
+await page.getByRole('button', { name: /^Laptop/ }).click()
+await page.getByRole('button', { name: 'Next' }).click()
+await page.getByTestId('create-files').setInputFiles(files.slice(0, 27))
+await page.getByRole('button', { name: 'Create my board' }).click()
+await page.getByText('Saved', { exact: true }).waitFor({ timeout: 60000 })
+await page.waitForTimeout(2500)
+let c = await layout()
+check(c.style === 'collage' && c.photos === 27 && c.covered > 0.995 && !c.outside, `collage fills the laptop edge to edge with 27 pictures (${(c.covered * 100).toFixed(1)}%)`)
+await page.screenshot({ path: 'exports/collage.png' })
+await page.locator('select').filter({ hasText: 'Phone' }).first().selectOption('phone')
+await page.waitForTimeout(2500)
+c = await layout()
+check(c.format === 'phone' && c.photos === 27 && c.covered > 0.995 && !c.outside, 'collage re-tiles for a phone')
+await page.screenshot({ path: 'exports/collage-phone.png' })
+await page.getByRole('button', { name: 'scrapbook', exact: true }).click()
+await page.waitForTimeout(1500)
+c = await layout()
+check(c.style === 'scrapbook' && c.photos === 27, 'switches to scrapbook with every picture')
+await page.getByRole('button', { name: 'collage', exact: true }).click()
+await page.waitForTimeout(1500)
+c = await layout()
+check(c.style === 'collage' && c.photos === 27 && c.covered > 0.995, 'and back to collage')
+
 await page.goto(URL_ + '/#/new/travel')
 await page.getByRole('button', { name: 'Next' }).click()
 await page.getByRole('button', { name: 'Next' }).click()

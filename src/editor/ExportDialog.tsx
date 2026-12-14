@@ -1,6 +1,6 @@
 import { Download, Share2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { adapt } from '../lib/arrange'
+import { convert } from '../lib/arrange'
 import { download, makeFile, renderPage, type FileKind } from '../lib/export'
 import { FORMATS } from '../model/presets'
 import type { FormatId } from '../model/types'
@@ -16,7 +16,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('')
   const spec = FORMATS[format]
   const saved = project.pages[format]
-  const page = saved ?? adapt(pageOf(project), project.format, format)
+  const page = saved ?? convert(project, pageOf(project), format)
 
   useEffect(() => {
     let live = true
